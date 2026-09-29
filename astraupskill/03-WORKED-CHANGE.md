@@ -1,0 +1,5 @@
+# Worked flow
+
+For buyer-1 and aggregate buyer-1, `findVisibleAggregateById` returns data, the real policy returns true, and the service creates an offer with `submittedById` added by the service. It then updates status and audits. For buyer-2, the same aggregate reaches the guard and throws before create. A BROKER also fails this specific offer policy. The lab preserves these existing semantics and makes their call order concrete.
+
+The initial draft substituted the viewer guard and recreated the offer guard around a separately loaded policy. Root review replaced those substitutes with the real modules. The successful test now asserts exact transaction id, submitter id, status and audit payload, as well as returned-object identity. Negative cases check real statusCode 403 and code FORBIDDEN. A new missing-aggregate case checks the real 404 shape. The fault matrix injects errors at create, status and audit and requires the same original error to propagate. This is a worked improvement in test fidelity, not a change to application behavior or a claim that every transaction workflow is correct.

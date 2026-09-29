@@ -1,0 +1,5 @@
+# Solutions and review
+
+Only assigned BUYER reaches all four repository operations. Unassigned BUYER and BROKER stop before writes. Repository rejection calls create once and status/audit zero times. Review requires the real policy source, exact repository port method, and assertions on zero later calls. It should avoid claiming database atomicity or HTTP status conversion.
+
+The assigned agent and broker pass viewing but fail offer submission; an unrelated buyer fails viewing first. All stop before creation. Missing repository visibility returns 404, whereas a returned aggregate rejected by a real guard produces 403. Successful creation receives submittedById=buyer-1, then status becomes OFFER_SUBMITTED and audit records the same actor plus amount. Creation failure stops before status; status failure follows create but precedes audit; audit failure follows both earlier attempts. The real service does not reverse any of them. Full credit requires saying attempted writes rather than durable commits, since the repository in the lab stores no durable data.

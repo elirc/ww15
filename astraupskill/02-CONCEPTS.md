@@ -1,0 +1,5 @@
+# Concepts
+
+Role is insufficient authorization for a transaction. A buyer may submit only when relationship identity also matches the aggregate. The service orders checks before mutation. Repository failure has a different boundary: authorization passes, offer creation begins, but status and audit must not be called after a rejected repository promise. This is sequencing evidence, not a transaction rollback claim.
+
+Viewing and mutating are separate permissions. The real policy allows brokers to view any transaction, but the offer rule still requires the assigned BUYER. An unrelated buyer is refused by visibility before the offer guard runs. A useful test therefore checks real guard composition, not just a standalone boolean. There is also a persistence distinction: createOffer is a repository port method, not proof of an external provider operation. A failure from that method stops later calls; a failure from status comes after offer creation was attempted. Sequential awaits enforce order but cannot roll back a previous repository write by themselves.

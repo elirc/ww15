@@ -1,0 +1,7 @@
+# ww15 transaction authorization lab
+
+This runnable lab follows the existing assigned-buyer offer policy in [`src/services/transaction-service.ts`](../src/services/transaction-service.ts), [`src/lib/permissions/guards.ts`](../src/lib/permissions/guards.ts), and [`src/lib/permissions/policies.ts`](../src/lib/permissions/policies.ts). The service loads a visible aggregate, applies `canSubmitOffer`, creates an offer, advances status, and writes an audit event. The policy allows only a BUYER whose id equals `aggregate.transaction.buyerId`; agents, brokers, and other buyers are rejected.
+
+The test executes actual service source and actual policy source with explicit repository doubles. It covers assigned buyer success, unassigned buyer and broker rejection, and repository failure with zero later writes. No production behavior needed correction; the improvement is a reviewable executable lab around an authorization boundary already present in the project.
+
+The accepted four-case suite loads the real guards and error classes too. That matters because an unassigned buyer fails the earlier viewing guard, while a broker can view the transaction but still cannot submit an offer. The course asks learners to predict this difference before running the tests. The source remains unchanged; repository adapters make successful arguments and failure stopping points observable without asserting that the backing store is transactional.

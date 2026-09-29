@@ -1,0 +1,5 @@
+# Practice
+
+Predict calls for assigned BUYER, unassigned BUYER, BROKER, and repository rejection. Which cases call `createOffer`? Which call status or audit? Explain why a role-only guard would be wrong. Then propose a test for a visible-aggregate lookup returning null and identify whether that is a not-found boundary or authorization boundary in the service.
+
+Score two points each for locating the viewer gate, locating the offer gate, predicting successful arguments, identifying failure stopping points and naming persistence limits. Add an assigned AGENT to the role matrix: it can view the transaction but must still fail offer submission. Next, inject an error into updateTransactionStatus and list which operation already ran. Compare that with a missing aggregate and explain why both failures reject the promise but have different side-effect risks. For a senior design exercise, propose a unit of work around offer, status and audit, then identify a real storage test needed to prove rollback rather than only callback ordering.

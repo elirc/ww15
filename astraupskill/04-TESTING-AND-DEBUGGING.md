@@ -1,0 +1,5 @@
+# Debugging
+
+The harness loads TypeScript through the local VM loader. It loads policies from production source, while repository dependencies are explicit adapters; actual errors and guards execute. A missing repository method initially exposed the actual port name `findVisibleAggregateById`; correcting the fixture made the test align with source. The earlier three-case draft is superseded by the root four-case run. It does not mount Next.js or execute a database.
+
+The accepted command runs four named cases. Each uses a fresh fixture with an ordered call ledger, replacing shared counters that could conceal ordering mistakes. Actual TransactionService, permission guards, policies and error classes execute; only the injected repository port is substituted. Start debugging at the first unexpected ledger entry. If status follows a rejected create, an await or error boundary changed. If a broker succeeds, inspect the offer guard rather than viewer policy. If the output id differs, check whether the service stopped returning the original offer. A passing ledger cannot establish database rollback, network delivery or request-schema validation.
