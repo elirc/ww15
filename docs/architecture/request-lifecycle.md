@@ -34,3 +34,29 @@ Request: Buyer tries to create a listing and gets rejected
 4. `src/services/listing-service.ts` — `createListing()` calls `requireListingManager(session)`.
 5. `src/lib/permissions/guards.ts` — `requireListingManager()` throws `ForbiddenError` because buyers are not allowed to create listings.
 6. Returns `403` with `{ error: { code: "FORBIDDEN", message: ... } }`.
+
+Request: Assigned buyer submits an offer
+1. `src/app/api/transactions/[id]/offers/route.ts` — `POST` calls `requireAuthenticated(session)` (line 15), then `submitOfferSchema.parse()` (line 16).
+2. `src/services/transaction-service.ts` — `submitOffer()` (68-82) runs `requireAggregate()` (viewer gate) and `requireOfferSubmitter()` (offer gate).
+3. `src/repositories/prisma/prisma-transaction-repository.ts` — `createOffer()` inserts with `status: "SUBMITTED"` and the server-set `submittedById` (122-136).
+4. Same repository — `updateTransactionStatus(id, "OFFER_SUBMITTED")` (138-147). No workflow validation runs here.
+5. Same repository — `createAuditEvent(..., "offer.submitted", { amount })`.
+6. Returns `201` with `{ offer }`.
+
+Note: steps 3-5 are three independent statements. A failure in step 4 or 5 leaves the earlier writes in place.
+
+## How failures become responses
+
+`errorResponse()` (`src/lib/http/responses.ts:14-49`) is the single mapper behind `withRoute()`:
+
+| Thrown | Status | Body `error.code` |
+|---|---|---|
+| `UnauthorizedError` | 401 | `UNAUTHORIZED` |
+| `ForbiddenError` | 403 | `FORBIDDEN` |
+| `NotFoundError` | 404 | `NOT_FOUND` |
+| `ConflictError` (e.g. illegal transition) | 409 | `CONFLICT` |
+| `ValidationError` | 400 | `VALIDATION_ERROR` |
+| `ZodError` | 400 | `VALIDATION_ERROR`, with `details: error.flatten()` |
+| anything else (Prisma errors, `SyntaxError` from `request.json()`) | 500 | `INTERNAL_SERVER_ERROR` |
+
+Ordering matters. Every route above calls `requireAuthenticated` **before** parsing, so anonymous callers get 401 even with a malformed body. Authorization, however, happens inside the service, **after** parsing. An authenticated but unauthorized caller with a malformed body gets 400, not 403.

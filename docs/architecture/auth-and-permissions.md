@@ -50,3 +50,24 @@ This codebase does not include tenant IDs yet. To add brokerage-level multi-tena
 - Separate platform-level impersonation concerns from org-level authorization in `src/lib/permissions/policies.ts` and `src/lib/permissions/guards.ts`.
 
 The architecture is already prepared for that future because services take a session object and repositories already accept the current user as a scoping input instead of issuing unqualified queries.
+
+## Exact locations
+
+- `getOptionalSession()`: `src/lib/auth/session.ts:17-34`. The `x-demo-user-id` header (line 18) takes precedence over the cookie (lines 25-27). Any caller can choose their persona by setting it. The header path is not restricted to tests.
+- `buildRouteContext()`: `src/lib/http/route-context.ts:18-21`. `withRoute()`: `src/lib/http/with-route.ts:13-24`.
+- Impersonation: `src/app/api/session/impersonate/route.ts:19-46`. It is unauthenticated and sets an `httpOnly`, `sameSite: "lax"` cookie for any known demo id.
+- Policies: `canViewTransaction` (`policies.ts:10-24`), `canSubmitOffer` (32-34), `canManageWorkflow` (36-42), `canManageCommissions` (44-50), `canViewCommission` (52-58), `canViewDocument` (60-75).
+- Query-level scoping: `buildTransactionVisibilityWhere` (`src/repositories/prisma/prisma-transaction-repository.ts:57-71`).
+
+## Where the boundaries leak
+
+1. **Child records are not scoped to their parent.** `updateChecklistStatus` and `updateMilestoneStatus` authorize against the transaction in the URL (`transaction-service.ts:105-106, 120-121`). The repository then updates `where: { id: itemId }` and `where: { id: milestoneId }` (`prisma-transaction-repository.ts:149-168`). No code checks that the item belongs to that transaction, so an agent who manages transaction A can change checklist items on transaction B by putting B's item id in A's URL.
+2. **Brokers see every brokerage.** `BROKER` gets an empty `where` (`prisma-transaction-repository.ts:58-60`) and `true` from `canViewTransaction` (`policies.ts:11-13`). `User.brokerageName` exists on demo users (`src/lib/auth/demoUsers.ts:11-12`), but no policy reads it. This is the gap the multi-tenancy note above describes.
+3. **Unknown roles become sellers.** Both `canViewTransaction` (line 23) and `buildTransactionVisibilityWhere` (line 70) treat any role not listed as `SELLER`.
+4. **Offers skip the workflow.** `submitOffer` writes `OFFER_SUBMITTED` without `assertValidTransactionTransition` (`transaction-service.ts:76` vs `:87`). The policy is enforced, but the lifecycle is not.
+5. **Persona choice is caller-controlled.** See the header precedence above. That is acceptable for a demo, and it is the first thing to remove before any real deployment.
+
+## Exercise
+
+**Goal:** Show that `agent-1` can modify a checklist item on a transaction they do not manage.
+**Check:** Trace `PATCH /api/transactions/{A}/checklists/{itemOnB}` with `x-demo-user-id: agent-1`, where A's `agentId` is `agent-1`. `requireAggregate(A)` succeeds and `requireWorkflowManager` succeeds. `createAuditEvent(A, ..., { itemId: itemOnB })` writes an audit row on the **wrong** transaction (line 107). Then `checklistItem.update({ where: { id: itemOnB } })` changes B's item. Write the one-line membership check that would stop it.
